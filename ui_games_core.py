@@ -730,17 +730,20 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       return playMode === 'online' ? (currentData ? currentData.state : null) : localState;
     }
 
-    function sendCarromAim(aim, force) {
-      if (playMode !== 'online' || !joined || roomGone) return;
+    function sendCarromAim(aimObj, force) {
+      if (playMode !== 'online' || roomGone || !joined) return;
       const now = Date.now();
-      if (!force && now - lastAimSentAt < 130) return;
+      if (!force && (now - lastAimSentAt) < 120) return;
       lastAimSentAt = now;
       fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cid: myCid, name: myName, avatar: myAvatar,
-          action: 'aim', aim: aim
+          cid: myCid,
+          name: myName,
+          avatar: myAvatar,
+          action: 'aim',
+          aim: aimObj
         })
       }).catch(() => {});
     }
@@ -1113,8 +1116,8 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
         } else if (typeof renderBoardByType === 'function') {
           renderBoardByType(st);
         }
-      } else if (GAME_TYPE === 'carrom' && !isAnimating && typeof applyLiveCarromAim === 'function') {
-        applyLiveCarromAim(data.live_aim || null, st);
+      } else if (GAME_TYPE === 'carrom' && !isAnimating && typeof onRemoteCarromAim === 'function') {
+        onRemoteCarromAim(data.live_aim || null, st);
       }
     }
 
@@ -1127,8 +1130,12 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       }
       try {
         const payload = Object.assign({
-          cid: myCid, name: myName, avatar: myAvatar,
-          action: action, since: lastMsgId, since_react: lastReactId
+          cid: myCid,
+          name: myName,
+          avatar: myAvatar,
+          action: action,
+          since: lastMsgId,
+          since_react: lastReactId
         }, extra || {});
         if (action === 'state') payload.base_seq = lastSeq;
         const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync', {
@@ -1180,10 +1187,16 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       const sig = ZubiNav.makeSignal();
       try {
         const q = new URLSearchParams({
-          cid: myCid, name: myName, avatar: myAvatar,
-          since: String(lastMsgId), since_react: String(lastReactId)
+          cid: myCid,
+          name: myName,
+          avatar: myAvatar,
+          since: String(lastMsgId),
+          since_react: String(lastReactId)
         });
-        const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync?' + q.toString(), { cache: 'no-store', signal: sig.signal });
+        const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync?' + q.toString(), {
+          cache: 'no-store',
+          signal: sig.signal
+        });
         if (res.status === 404) {
           roomGone = true;
           document.getElementById('gTurnPill').innerHTML = '<span class="status-dot off"></span> ROOM EXPIRED';
@@ -1236,14 +1249,12 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
         const loser = getEffectiveSeat(st);
         next.winner = 1 - loser;
         next.drawOffer = null;
-        next.anim = null;
         next.note = 'Resigned';
         commitMove(next);
       } else if (action === 'draw_offer' && st.winner === null) {
         showToast(playMode === 'bot' ? 'Bot accepted the draw!' : 'Draw agreed!');
         const next = JSON.parse(JSON.stringify(st));
         next.winner = -1;
-        next.anim = null;
         next.note = 'Draw agreed!';
         commitMove(next);
       }
@@ -1251,7 +1262,7 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
 
     function startPolling() {
       if (pollIv) clearInterval(pollIv);
-      const ms = GAME_TYPE === 'carrom' ? 320 : 900;
+      const ms = GAME_TYPE === 'carrom' ? 450 : 950;
       pollIv = setInterval(pollGame, ms);
     }
 
