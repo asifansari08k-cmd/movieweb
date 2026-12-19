@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://engage-overview-promises-undo.trycloudflare.com/$1"
+      "destination": "https://scheme-livestock-auburn-tire.trycloudflare.com/$1"
     }
   ]
 }
