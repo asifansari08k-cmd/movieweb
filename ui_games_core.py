@@ -486,11 +486,7 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
     }
     @keyframes drawL { to { stroke-dashoffset: 0; } }
 
-    .side-col {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .side-col { display: flex; flex-direction: column; gap: 10px; }
     .side-col .chat-msgs { height: 185px; }
     @media (min-width: 960px) {
       .side-col .chat-msgs { height: 320px; }
@@ -728,9 +724,25 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
     let pendingRenderState = null;
     let roomGone = false;
     let botTimer = null;
+    let lastAimSentAt = 0;
 
     function activeGameState() {
       return playMode === 'online' ? (currentData ? currentData.state : null) : localState;
+    }
+
+    function sendCarromAim(aim, force) {
+      if (playMode !== 'online' || !joined || roomGone) return;
+      const now = Date.now();
+      if (!force && now - lastAimSentAt < 130) return;
+      lastAimSentAt = now;
+      fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cid: myCid, name: myName, avatar: myAvatar,
+          action: 'aim', aim: aim
+        })
+      }).catch(() => {});
     }
 
     function makeLocalState(gtype, firstTurn) {
@@ -1101,6 +1113,8 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
         } else if (typeof renderBoardByType === 'function') {
           renderBoardByType(st);
         }
+      } else if (GAME_TYPE === 'carrom' && !isAnimating && typeof applyLiveCarromAim === 'function') {
+        applyLiveCarromAim(data.live_aim || null, st);
       }
     }
 
@@ -1113,12 +1127,8 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       }
       try {
         const payload = Object.assign({
-          cid: myCid,
-          name: myName,
-          avatar: myAvatar,
-          action: action,
-          since: lastMsgId,
-          since_react: lastReactId
+          cid: myCid, name: myName, avatar: myAvatar,
+          action: action, since: lastMsgId, since_react: lastReactId
         }, extra || {});
         if (action === 'state') payload.base_seq = lastSeq;
         const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync', {
@@ -1167,15 +1177,13 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
     async function pollGame() {
       if (!joined || playMode !== 'online' || roomGone || polling || sendingMove || document.hidden) return;
       polling = true;
+      const sig = ZubiNav.makeSignal();
       try {
         const q = new URLSearchParams({
-          cid: myCid,
-          name: myName,
-          avatar: myAvatar,
-          since: String(lastMsgId),
-          since_react: String(lastReactId)
+          cid: myCid, name: myName, avatar: myAvatar,
+          since: String(lastMsgId), since_react: String(lastReactId)
         });
-        const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync?' + q.toString(), { cache: 'no-store' });
+        const res = await fetch('/api/games/' + encodeURIComponent(GAME_ID) + '/sync?' + q.toString(), { cache: 'no-store', signal: sig.signal });
         if (res.status === 404) {
           roomGone = true;
           document.getElementById('gTurnPill').innerHTML = '<span class="status-dot off"></span> ROOM EXPIRED';
@@ -1183,6 +1191,7 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
           applyServerData(await res.json(), false);
         }
       } catch (e) {} finally {
+        sig.done();
         polling = false;
       }
     }
@@ -1227,12 +1236,14 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
         const loser = getEffectiveSeat(st);
         next.winner = 1 - loser;
         next.drawOffer = null;
+        next.anim = null;
         next.note = 'Resigned';
         commitMove(next);
       } else if (action === 'draw_offer' && st.winner === null) {
         showToast(playMode === 'bot' ? 'Bot accepted the draw!' : 'Draw agreed!');
         const next = JSON.parse(JSON.stringify(st));
         next.winner = -1;
+        next.anim = null;
         next.note = 'Draw agreed!';
         commitMove(next);
       }
@@ -1240,7 +1251,8 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
 
     function startPolling() {
       if (pollIv) clearInterval(pollIv);
-      pollIv = setInterval(pollGame, 1000);
+      const ms = GAME_TYPE === 'carrom' ? 320 : 900;
+      pollIv = setInterval(pollGame, ms);
     }
 
     function enterWithMode(mode) {
@@ -1255,6 +1267,7 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       animGen += 1;
       clearTimeout(botTimer);
       if (typeof stopBoardLoops === 'function') stopBoardLoops();
+      if (typeof resetBoardMemory === 'function') resetBoardMemory();
       lastPlayersHash = '';
       lastWinnerKey = '';
       if (mode === 'online') {
@@ -1303,7 +1316,7 @@ _GAME_ROOM_BASE = r"""<!DOCTYPE html>
       animGen += 1;
       clearTimeout(botTimer);
       if (typeof stopBoardLoops === 'function') stopBoardLoops();
-      if (typeof resetChessSelection === 'function') resetChessSelection();
+      if (typeof resetBoardMemory === 'function') resetBoardMemory();
       isAnimating = false;
       pendingRenderState = null;
       lastWinnerKey = '';
