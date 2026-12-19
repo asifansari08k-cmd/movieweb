@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://trips-please-category-concern.trycloudflare.com/$1"
+      "destination": "https://hundred-relief-warriors-responded.trycloudflare.com/$1"
     }
   ]
 }
