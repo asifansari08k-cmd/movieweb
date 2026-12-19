@@ -195,8 +195,8 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
         <span class="brand-title">Zubi</span>
       </a>
       <nav class="top-nav-desk">
-        <a class="nb-btn sm bg-cream" href="/">Home</a>
-        <a class="nb-btn sm bg-cream" href="/#roomsSection">Rooms</a>
+        <a class="nb-btn sm bg-cream" href="/" onmouseenter="ZubiNav.prefetch('/')">Home</a>
+        <a class="nb-btn sm bg-cream" href="/#roomsSection" onmouseenter="ZubiNav.prefetch('/')">Rooms</a>
         <a class="nb-btn sm bg-pink" href="/games">Games</a>
       </nav>
       <div class="hdr-right">
@@ -256,10 +256,10 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
           <div class="arcade-card bg-peach" data-create="carrom">
             <div>
               <h3>Carrom</h3>
-              <div class="arcade-meta">2P &bull; 19 Coins &bull; 180&deg; POV</div>
+              <div class="arcade-meta">2P &bull; 19 Coins &bull; Live Aim</div>
             </div>
             <div class="arcade-art" id="art-carrom"></div>
-            <div class="arcade-desc">Queen cover rule, crisp physics &amp; opponent live replay.</div>
+            <div class="arcade-desc">Live opponent aim, Queen cover rule &amp; smooth physics.</div>
             <button class="nb-btn bg-pink arcade-play" type="button">PLAY</button>
           </div>
 
@@ -307,8 +307,8 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
     </main>
 
     <nav class="bottom-nav">
-      <a class="nav-btn" href="/"><span id="icoNavHome"></span><span>Home</span></a>
-      <a class="nav-btn" href="/#roomsSection"><span id="icoNavRooms"></span><span>Rooms</span></a>
+      <a class="nav-btn" href="/" ontouchstart="ZubiNav.prefetch('/')"><span id="icoNavHome"></span><span>Home</span></a>
+      <a class="nav-btn" href="/#roomsSection" ontouchstart="ZubiNav.prefetch('/')"><span id="icoNavRooms"></span><span>Rooms</span></a>
       <a class="nav-btn active" href="/games"><span id="icoNavGames"></span><span>Games</span></a>
     </nav>
   </div>
@@ -320,6 +320,7 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
 
     let lastLobbyHash = '';
     let creating = false;
+    let lobbyLoading = false;
 
     function hydrateLobbyArt() {
       document.getElementById('hdrBow').innerHTML = STICKERS.bow(28);
@@ -367,6 +368,7 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
       if (creating) return;
       creating = true;
       playSfx('pop');
+      ZubiNav.startBar();
       const btn = cardEl ? cardEl.querySelector('.arcade-play') : null;
       const oldTxt = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = '...'; }
@@ -378,7 +380,7 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        if (data.game_id) location.href = '/game/' + encodeURIComponent(data.game_id);
+        if (data.game_id) ZubiNav.go('/game/' + encodeURIComponent(data.game_id));
         else throw new Error('Missing game_id');
       } catch (e) {
         showToast('Room create nahi hua, dubara try karo!');
@@ -404,14 +406,16 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
         return;
       }
       playSfx('pop');
-      location.href = '/game/' + encodeURIComponent(code);
+      ZubiNav.go('/game/' + encodeURIComponent(code));
     }
 
     async function loadGames(force) {
-      if (!force && document.hidden) return;
+      if (lobbyLoading || (!force && document.hidden)) return;
+      lobbyLoading = true;
+      const sig = ZubiNav.makeSignal();
       const box = document.getElementById('activeGames');
       try {
-        const res = await fetch('/api/games', { cache: 'no-store' });
+        const res = await fetch('/api/games', { cache: 'no-store', signal: sig.signal });
         if (!res.ok) return;
         const data = await res.json();
         const list = Array.isArray(data.games) ? data.games : [];
@@ -496,11 +500,15 @@ _GAMES_LOBBY_TEMPLATE = r"""<!DOCTYPE html>
 
           box.appendChild(card);
         });
-      } catch (e) {}
+      } catch (e) {} finally {
+        sig.done();
+        lobbyLoading = false;
+      }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       hydrateLobbyArt();
+      setTimeout(() => ZubiNav.prefetch('/'), 700);
       document.querySelectorAll('[data-create]').forEach((card) => {
         card.addEventListener('click', () => createTable(card.getAttribute('data-create'), card));
       });
