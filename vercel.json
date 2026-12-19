@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://wales-convicted-today-began.trycloudflare.com/$1"
+      "destination": "https://trips-please-category-concern.trycloudflare.com/$1"
     }
   ]
 }
