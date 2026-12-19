@@ -372,9 +372,9 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
         <span class="brand-title">Zubi</span>
       </a>
       <nav class="top-nav-desk">
-        <a class="nb-btn sm bg-pink" href="/">Home</a>
-        <a class="nb-btn sm bg-cream" href="#roomsSection">Rooms</a>
-        <a class="nb-btn sm bg-yellow" href="/games">Games</a>
+        <button class="nb-btn sm bg-pink" id="deskNavHome" type="button" onclick="scrollToTab('home')">Home</button>
+        <button class="nb-btn sm bg-cream" id="deskNavRooms" type="button" onclick="scrollToTab('rooms')">Rooms</button>
+        <a class="nb-btn sm bg-yellow" href="/games" onmouseenter="ZubiNav.prefetch('/games')">Games</a>
       </nav>
       <div class="hdr-right">
         <span class="nb-pill bg-mint"><span class="status-dot"></span><span id="diskBadge">Storage...</span></span>
@@ -385,7 +385,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
     </header>
 
     <main class="home-main">
-      <section class="hero-card">
+      <section class="hero-card" id="homeSection">
         <div class="hero-top-bar">
           <span style="display:flex;align-items:center;gap:4px;"><span id="heroStarMini"></span> NOW STREAMING</span>
           <span>COZY SYNC</span>
@@ -397,7 +397,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
           </div>
           <div class="hero-body">
             <h1>MOVIE NIGHT, BESTIES!</h1>
-            <p>Sync movies, switch dual-audio tracks live, float cute stickers &amp; play 6 animated multiplayer games together.</p>
+            <p>Sync movies, talk live with mic, switch dual-audio tracks &amp; play 6 animated multiplayer games together.</p>
             <div class="hero-btns">
               <button class="nb-btn bg-pink" type="button" onclick="openModal('addModal')">Upload Movie</button>
               <a class="nb-btn bg-yellow" href="/games">Game Arcade</a>
@@ -450,7 +450,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </section>
 
-      <section id="roomsSection">
+      <section id="roomsSection" style="scroll-margin-top:68px;">
         <div class="sec-head" style="margin-top:0;">
           <h2 class="sec-title"><span id="secTicketIcon"></span> Active Cozy Rooms</h2>
           <div style="display:flex;gap:6px;">
@@ -504,9 +504,9 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
     </main>
 
     <nav class="bottom-nav">
-      <a class="nav-btn active" href="#top"><span id="icoNavHome"></span><span>Home</span></a>
-      <a class="nav-btn" href="#roomsSection"><span id="icoNavRooms"></span><span>Rooms</span></a>
-      <a class="nav-btn" href="/games"><span id="icoNavGames"></span><span>Games</span></a>
+      <button class="nav-btn active" id="navHomeBtn" type="button" onclick="scrollToTab('home')"><span id="icoNavHome"></span><span>Home</span></button>
+      <button class="nav-btn" id="navRoomsBtn" type="button" onclick="scrollToTab('rooms')"><span id="icoNavRooms"></span><span>Rooms</span></button>
+      <a class="nav-btn" id="navGamesBtn" href="/games" ontouchstart="ZubiNav.prefetch('/games')"><span id="icoNavGames"></span><span>Games</span></a>
     </nav>
   </div>
 
@@ -560,11 +560,34 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
       <g transform="translate(110,140)">${STICKERS.sparkleHeart(34)}</g>
     </svg>`;
 
+    function setActiveHomeTab(which) {
+      const isRooms = which === 'rooms';
+      const bH = document.getElementById('navHomeBtn');
+      const bR = document.getElementById('navRoomsBtn');
+      const dH = document.getElementById('deskNavHome');
+      const dR = document.getElementById('deskNavRooms');
+      if (bH) bH.classList.toggle('active', !isRooms);
+      if (bR) bR.classList.toggle('active', isRooms);
+      if (dH) dH.className = 'nb-btn sm ' + (!isRooms ? 'bg-pink' : 'bg-cream');
+      if (dR) dR.className = 'nb-btn sm ' + (isRooms ? 'bg-pink' : 'bg-cream');
+    }
+
+    function scrollToTab(which) {
+      playSfx('pop');
+      setActiveHomeTab(which);
+      if (which === 'rooms') {
+        const el = document.getElementById('roomsSection');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
     function renderHeroBanner() {
       const box = document.getElementById('heroSceneBox');
       const muteBtn = document.getElementById('heroMuteBtn');
       box.innerHTML =
-        `<video id="heroBannerVideo" autoplay loop muted playsinline preload="auto" onclick="toggleHeroVideoMute()">` +
+        `<video id="heroBannerVideo" autoplay loop muted playsinline preload="metadata" onclick="toggleHeroVideoMute()">` +
         `<source src="${HERO_VIDEO_SOURCES[0]}" type="video/mp4" />` +
         `<source src="${HERO_VIDEO_SOURCES[1]}" type="video/mp4" />` +
         `</video>`;
@@ -603,6 +626,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
     let modMode = 'file';
     let modFile = null;
     let lastRoomsHash = '';
+    let roomsLoading = false;
 
     function setInlineMode(m) {
       playSfx('pop');
@@ -822,11 +846,13 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     async function loadRooms(force) {
-      if (!force && document.hidden) return;
+      if (roomsLoading || (!force && document.hidden)) return;
+      roomsLoading = true;
+      const sig = ZubiNav.makeSignal();
       const diskBadge = document.getElementById('diskBadge');
       const movieList = document.getElementById('movieList');
       try {
-        const res = await fetch('/api/rooms', { cache: 'no-store' });
+        const res = await fetch('/api/rooms', { cache: 'no-store', signal: sig.signal });
         if (!res.ok) return;
         const data = await res.json();
         diskBadge.textContent = (data.free_disk || 'N/A') + ' free';
@@ -928,7 +954,10 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
           acts.appendChild(del);
           movieList.appendChild(card);
         });
-      } catch (e) {}
+      } catch (e) {} finally {
+        sig.done();
+        roomsLoading = false;
+      }
     }
 
     function bindQuickGames() {
@@ -937,6 +966,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
           const type = btn.getAttribute('data-quick-game');
           btn.disabled = true;
           playSfx('pop');
+          ZubiNav.startBar();
           try {
             const res = await fetch('/api/games/create', {
               method: 'POST',
@@ -945,7 +975,7 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            if (data.game_id) location.href = '/game/' + encodeURIComponent(data.game_id);
+            if (data.game_id) ZubiNav.go('/game/' + encodeURIComponent(data.game_id));
             else throw new Error('Missing room code');
           } catch (e) {
             showToast('Could not create game room. Try again!');
@@ -989,6 +1019,22 @@ _HOME_TEMPLATE = r"""<!DOCTYPE html>
       hydrateArt();
       renderHeroBanner();
       bindQuickGames();
+      setTimeout(() => ZubiNav.prefetch('/games'), 700);
+
+      if (location.hash === '#roomsSection') {
+        setActiveHomeTab('rooms');
+      }
+
+      const roomsEl = document.getElementById('roomsSection');
+      if (roomsEl && typeof IntersectionObserver !== 'undefined') {
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting) setActiveHomeTab('rooms');
+            else if (window.scrollY < 260) setActiveHomeTab('home');
+          });
+        }, { threshold: 0.25 });
+        obs.observe(roomsEl);
+      }
 
       const dz = document.getElementById('dropzone');
       ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
