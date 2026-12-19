@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://hundred-relief-warriors-responded.trycloudflare.com/$1"
+      "destination": "https://engage-overview-promises-undo.trycloudflare.com/$1"
     }
   ]
 }
