@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://strange-surveys-helmet-economic.trycloudflare.com/$1"
+      "destination": "https://wales-convicted-today-began.trycloudflare.com/$1"
     }
   ]
 }
