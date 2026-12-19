@@ -24,7 +24,7 @@ _load_env_file()
 
 API_ID = int(os.environ.get("API_ID") or "37314366")
 API_HASH = (os.environ.get("API_HASH") or "bd4c934697e7e91942ac911a5a287b46").strip()
-BOT_TOKEN = (os.environ.get("BOT_TOKEN") or "9217689066:AAFE4YGyro0KHjshgsv5kNtjuhibnvwbY_o").strip()
+BOT_TOKEN = (os.environ.get("BOT_TOKEN") or "9099050111:AAFxlNa355aHiT76G5nylEF_Dv2ID-WFHSc").strip()
 OWNER_ID = int(os.environ.get("OWNER_ID") or "9199947957")
 
 VERCEL_DOMAIN = os.environ.get("VERCEL_DOMAIN", "").strip().rstrip("/")
