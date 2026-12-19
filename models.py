@@ -245,6 +245,8 @@ class MovieRoom:
     msg_seq: int = 0
     reactions: list[dict] = field(default_factory=list)
     react_seq: int = 0
+    rtc_signals: list[dict] = field(default_factory=list)
+    rtc_seq: int = 0
 
     def clamp_pos(self, pos: float) -> float:
         if not math.isfinite(pos) or pos < 0.0:
@@ -270,6 +272,7 @@ class MovieRoom:
         for cid in stale:
             name = self.viewers.pop(cid)["name"]
             self.add_chat("", f"{name} left the cozy room", is_sys=True)
+            self.add_rtc_signal(cid, "*", "bye", {})
         if self.playing and not self.viewers:
             self.position = self.live_position()
             self.playing = False
@@ -278,7 +281,13 @@ class MovieRoom:
     def viewer_objects(self) -> list[dict]:
         self.prune_viewers()
         return [
-            {"cid": cid, "name": v["name"], "avatar": v["avatar"], "speaking": v["speaking"]}
+            {
+                "cid": cid,
+                "name": v["name"],
+                "avatar": v["avatar"],
+                "speaking": bool(v.get("speaking", False)),
+                "mic_on": bool(v.get("mic_on", False)),
+            }
             for cid, v in self.viewers.items()
         ]
 
@@ -295,6 +304,34 @@ class MovieRoom:
         self.reactions.append({"id": self.react_seq, "sticker": sticker, "sender": sender})
         if len(self.reactions) > 40:
             del self.reactions[:-40]
+
+    def add_rtc_signal(self, sender: str, target: str, kind: str, data) -> None:
+        self.rtc_seq += 1
+        now = time.monotonic()
+        self.rtc_signals.append(
+            {
+                "id": self.rtc_seq,
+                "from": sender,
+                "to": target or "*",
+                "kind": kind,
+                "data": data,
+                "ts": now,
+            }
+        )
+        if len(self.rtc_signals) > 160:
+            del self.rtc_signals[:-160]
+
+    def get_rtc_signals(self, cid: str, since_rtc: int = 0) -> list[dict]:
+        now = time.monotonic()
+        if self.rtc_signals and (now - self.rtc_signals[0]["ts"]) > 60.0:
+            self.rtc_signals = [s for s in self.rtc_signals if (now - s["ts"]) <= 60.0]
+        if not cid:
+            return []
+        return [
+            {"id": s["id"], "from": s["from"], "to": s["to"], "kind": s["kind"], "data": s["data"]}
+            for s in self.rtc_signals
+            if s["id"] > since_rtc and s["from"] != cid and s["to"] in (cid, "*")
+        ]
 
     def current_audio_label(self) -> str:
         if 0 <= self.audio_index < len(self.audio_tracks):
@@ -356,6 +393,7 @@ class GameRoom:
     msg_seq: int = 0
     reactions: list[dict] = field(default_factory=list)
     react_seq: int = 0
+    live_aim: dict | None = None
 
     def __post_init__(self) -> None:
         if not self.seats:
@@ -445,6 +483,42 @@ class GameRoom:
         self.refresh_online()
         return [idx for idx, s in enumerate(self.seats) if s is not None]
 
+    def set_live_aim(self, seat: int, cid: str, aim: dict) -> None:
+        try:
+            sx = max(90.0, min(390.0, float(aim.get("sx", 240.0))))
+            sy = max(60.0, min(420.0, float(aim.get("sy", 393.0))))
+            dx = max(-200.0, min(680.0, float(aim.get("dx", sx))))
+            dy = max(-200.0, min(680.0, float(aim.get("dy", sy))))
+        except (ValueError, TypeError):
+            return
+        self.live_aim = {
+            "seat": seat,
+            "cid": cid,
+            "sx": round(sx, 1),
+            "sy": round(sy, 1),
+            "dx": round(dx, 1),
+            "dy": round(dy, 1),
+            "pulling": bool(aim.get("pulling", False)),
+            "ts": time.monotonic(),
+        }
+        self.last_activity = time.monotonic()
+
+    def active_live_aim(self) -> dict | None:
+        if not self.live_aim:
+            return None
+        if (time.monotonic() - self.live_aim["ts"]) > 4.5:
+            self.live_aim = None
+            return None
+        return {
+            "seat": self.live_aim["seat"],
+            "cid": self.live_aim["cid"],
+            "sx": self.live_aim["sx"],
+            "sy": self.live_aim["sy"],
+            "dx": self.live_aim["dx"],
+            "dy": self.live_aim["dy"],
+            "pulling": self.live_aim["pulling"],
+        }
+
     def stamp_state(self, new_state: dict) -> None:
         if isinstance(new_state.get("anim"), dict):
             self.anim_seq += 1
@@ -452,6 +526,7 @@ class GameRoom:
         if isinstance(new_state.get("lastShot"), dict):
             self.anim_seq += 1
             new_state["lastShot"]["id"] = self.anim_seq
+        self.live_aim = None
         self.state = new_state
         self.seq += 1
         self.last_activity = time.monotonic()
@@ -477,6 +552,7 @@ class GameRoom:
         for i, s in enumerate(self.seats):
             if s is not None and (now - s["seen"]) > 120.0:
                 self.seats[i] = None
+        self.live_aim = None
         self.state = new_state
         self.seq += 1
         self.anim_seq += 1
@@ -503,6 +579,7 @@ class GameRoom:
             "anim_seq": self.anim_seq,
             "stale": stale,
             "state": self.state,
+            "live_aim": self.active_live_aim(),
             "players": self.seated_list(),
             "messages": [m for m in self.chat if m["id"] > since_msg],
             "reactions": [r for r in self.reactions if r["id"] > since_react],
