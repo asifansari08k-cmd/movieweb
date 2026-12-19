@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://trustee-cons-guided-systems.trycloudflare.com/$1"
+      "destination": "https://carter-villa-integer-mic.trycloudflare.com/$1"
     }
   ]
 }
