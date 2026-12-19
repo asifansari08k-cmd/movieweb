@@ -17,6 +17,9 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       background-size: 18px 18px;
       color: #FFFDF5;
     }
+    body.pseudo-fs {
+      overflow: hidden !important;
+    }
     .app-shell.theater {
       max-width: 1240px;
       background-color: var(--theater);
@@ -71,39 +74,42 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       }
     }
 
-    .video-shell {
+    /* YOUTUBE-STYLE PLAYER SHELL */
+    .yt-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
       border: 3px solid #FFFFFF;
       border-radius: 16px;
       box-shadow: 4px 4px 0 #0B0912;
       overflow: hidden;
-      background: #110E19;
-      display: flex;
-      flex-direction: column;
+      background: #000000;
+      user-select: none;
+      touch-action: manipulation;
     }
-    .video-shell:fullscreen,
-    .video-shell:-webkit-full-screen {
-      width: 100vw;
-      height: 100vh;
-      border: none;
-      border-radius: 0;
-      box-shadow: none;
-      background: #0A0810;
+    .yt-shell:fullscreen,
+    .yt-shell:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      aspect-ratio: auto !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      background: #000000 !important;
     }
-    .video-stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      background: #0A0810;
-      overflow: hidden;
-      cursor: pointer;
+    .yt-shell.pseudo-fs {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      aspect-ratio: auto !important;
+      z-index: 9990 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      background: #000000 !important;
     }
-    .video-shell:fullscreen .video-stage,
-    .video-shell:-webkit-full-screen .video-stage {
-      flex: 1;
-      min-height: 0;
-      aspect-ratio: auto;
-    }
-    .video-stage video {
+    .yt-shell video {
       width: 100%;
       height: 100%;
       display: block;
@@ -111,6 +117,209 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       background: #000;
       outline: none;
     }
+
+    .yt-gestures {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    .yt-zone {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .yt-ripple {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      color: #FFFFFF;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .yt-ripple.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .yt-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 64%, rgba(0,0,0,0.82) 100%);
+      opacity: 1;
+      transition: opacity 0.22s ease;
+      pointer-events: none;
+    }
+    .yt-shell.controls-hidden .yt-overlay {
+      opacity: 0;
+    }
+    .yt-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      pointer-events: auto;
+    }
+    .yt-shell.controls-hidden .yt-top-bar,
+    .yt-shell.controls-hidden .yt-center-row,
+    .yt-shell.controls-hidden .yt-bottom {
+      pointer-events: none;
+    }
+    .yt-vid-title {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .yt-center-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      pointer-events: auto;
+    }
+    .yt-circle-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2.5px solid #141414;
+      background: rgba(255, 253, 245, 0.92);
+      color: #141414;
+      box-shadow: 2.5px 2.5px 0 #141414;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .yt-circle-btn.big {
+      width: 58px;
+      height: 58px;
+      background: #FF85B3;
+    }
+    .yt-circle-btn:active { transform: scale(0.92); }
+
+    .yt-bottom {
+      padding: 6px 10px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .yt-progress-wrap {
+      position: relative;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .yt-progress-bg {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      overflow: hidden;
+    }
+    .yt-progress-buf {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.48);
+    }
+    .yt-progress-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: #FF85B3;
+    }
+    .yt-range-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .yt-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .yt-bar-grp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .yt-icon-btn {
+      height: 30px;
+      min-width: 30px;
+      padding: 0 7px;
+      border-radius: 8px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 20, 28, 0.72);
+      color: #FFFFFF;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 11.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .yt-icon-btn:active { transform: scale(0.94); }
+    .yt-time {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .yt-audio-sel {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 2px solid #141414;
+      background: #FFE169;
+      color: #141414;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 11px;
+      max-width: 130px;
+      outline: none;
+      cursor: pointer;
+    }
+
     .stage-toast {
       position: absolute;
       top: 12px;
@@ -141,48 +350,11 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(15, 12, 24, 0.56);
+      background: rgba(15, 12, 24, 0.45);
       z-index: 16;
       pointer-events: none;
     }
     .stage-loading.show { display: flex; }
-
-    .player-bar {
-      background: #FFFFFF;
-      color: #141414;
-      border-top: var(--bw) solid #141414;
-      padding: 9px 10px 10px;
-    }
-    .scrub-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .time-lbl {
-      font-family: 'Fredoka', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      background: #FFF4BD;
-      border: 1.5px solid #141414;
-      border-radius: 999px;
-      padding: 2px 8px;
-    }
-    .ctrl-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .ctrl-grp {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
 
     .couch-banner {
       background: var(--lilac);
@@ -251,7 +423,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     }
     .buddy-card.speaking .buddy-av {
       border-color: #FF85B3;
-      animation: pinkPulse 1.3s infinite;
+      animation: pinkPulse 1.2s infinite;
     }
     .buddy-av {
       width: 42px;
@@ -278,9 +450,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       box-shadow: none;
       background: #231E33;
     }
-    .side-panel .chat-msgs {
-      height: 220px;
-    }
+    .side-panel .chat-msgs { height: 220px; }
     @media (min-width: 960px) {
       .side-panel .chat-msgs { height: 340px; }
     }
@@ -393,8 +563,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
         </div>
       </div>
       <div class="hdr-right">
-        <button class="nb-btn sq bg-cream" type="button" data-mute-btn onclick="toggleMute()"></button>
-        <button class="nb-btn sq bg-cream" id="micPulseBtn" type="button" title="Toggle Mic Vibe glow (visual indicator)"></button>
+        <button class="nb-btn sq bg-cream" id="voiceMicBtn" type="button" title="Live Voice Mic (Talk with Besties)"></button>
         <button class="nb-btn sq bg-lilac" id="copyBtn" type="button" title="Copy Room Invite"></button>
         <button class="nb-btn sq bg-peach" id="resyncBtn" type="button" title="Force Sync"></button>
       </div>
@@ -402,29 +571,51 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
 
     <main class="watch-main">
       <div style="display:flex;flex-direction:column;gap:10px;min-width:0;">
-        <div class="video-shell" id="videoShell">
-          <div class="video-stage" id="videoStage">
-            <video id="player" playsinline preload="auto"></video>
-            <div class="stickers-layer" id="watchStickersLayer"></div>
-            <div id="stageLoading" class="stage-loading"><span class="nb-pill bg-yellow">Loading stream...</span></div>
-            <div id="stageToast" class="stage-toast">Synced</div>
+        <div class="yt-shell" id="videoShell">
+          <video id="player" playsinline webkit-playsinline preload="auto"></video>
+
+          <div class="yt-gestures" id="ytGestures">
+            <div class="yt-zone" id="zoneLeft"><span class="yt-ripple" id="ripLeft">&laquo; 10s</span></div>
+            <div class="yt-zone" id="zoneMid"></div>
+            <div class="yt-zone" id="zoneRight"><span class="yt-ripple" id="ripRight">10s &raquo;</span></div>
           </div>
-          <div class="player-bar">
-            <div class="scrub-row">
-              <input type="range" id="vidScrub" class="nb-range" min="0" max="1000" value="0" />
-              <span id="timeBadge" class="time-lbl">00:00 / 00:00</span>
-            </div>
-            <div class="ctrl-row">
-              <div class="ctrl-grp">
-                <button class="nb-btn sm bg-cream" data-jump="-30" type="button">&laquo;30s</button>
-                <button class="nb-btn sm bg-cream" data-jump="-10" type="button">&laquo;10s</button>
-                <button class="nb-btn sm bg-pink" id="togglePlayBtn" type="button">PLAY</button>
-                <button class="nb-btn sm bg-cream" data-jump="10" type="button">10s&raquo;</button>
-                <button class="nb-btn sm bg-cream" data-jump="30" type="button">30s&raquo;</button>
+
+          <div class="stickers-layer" id="watchStickersLayer"></div>
+          <div id="stageLoading" class="stage-loading"><span class="nb-pill bg-yellow">Loading stream...</span></div>
+          <div id="stageToast" class="stage-toast">Synced</div>
+
+          <div class="yt-overlay" id="ytOverlay">
+            <div class="yt-top-bar">
+              <div class="yt-vid-title">__TITLE__</div>
+              <div style="display:flex;gap:5px;align-items:center;">
+                <select id="audioSelect" class="yt-audio-sel hidden" title="Audio Track"></select>
+                <button class="yt-icon-btn" id="speedBtn" type="button" title="Playback Speed">1x</button>
               </div>
-              <div class="ctrl-grp">
-                <select id="audioSelect" class="nb-select hidden" title="Switch Audio Track"></select>
-                <button class="nb-btn sq bg-cream" style="width:30px;height:30px;" id="fsBtn" type="button" title="Fullscreen"></button>
+            </div>
+
+            <div class="yt-center-row">
+              <button class="yt-circle-btn" data-jump="-10" type="button">-10s</button>
+              <button class="yt-circle-btn big" id="centerPlayBtn" type="button"></button>
+              <button class="yt-circle-btn" data-jump="10" type="button">+10s</button>
+            </div>
+
+            <div class="yt-bottom">
+              <div class="yt-progress-wrap">
+                <div class="yt-progress-bg">
+                  <div class="yt-progress-buf" id="ytBuf"></div>
+                  <div class="yt-progress-fill" id="ytFill"></div>
+                </div>
+                <input type="range" id="vidScrub" class="yt-range-input" min="0" max="1000" value="0" />
+              </div>
+              <div class="yt-bar-row">
+                <div class="yt-bar-grp">
+                  <button class="yt-icon-btn" id="barPlayBtn" type="button"></button>
+                  <button class="yt-icon-btn" id="volBtn" type="button" title="Mute / Unmute Video"></button>
+                  <span id="timeBadge" class="yt-time">00:00 / 00:00</span>
+                </div>
+                <div class="yt-bar-grp">
+                  <button class="yt-icon-btn" id="fsBtn" type="button" title="Fullscreen"></button>
+                </div>
               </div>
             </div>
           </div>
@@ -461,6 +652,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     </main>
   </div>
 
+  <div id="remoteAudioBin" style="display:none;"></div>
   __THEME_MODALS__
 
   <script>
@@ -468,15 +660,21 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
 
     const ROOM_ID = "__ROOM_ID__";
     const BUDDY_IDS = Object.fromEntries(BUDDIES.map((b) => [b.id, b]));
+    const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
     const video = document.getElementById('player');
     const videoShell = document.getElementById('videoShell');
-    const videoStage = document.getElementById('videoStage');
     const stageToastEl = document.getElementById('stageToast');
     const stageLoading = document.getElementById('stageLoading');
     const vidScrub = document.getElementById('vidScrub');
+    const ytFill = document.getElementById('ytFill');
+    const ytBuf = document.getElementById('ytBuf');
     const timeBadge = document.getElementById('timeBadge');
-    const togglePlayBtn = document.getElementById('togglePlayBtn');
+    const centerPlayBtn = document.getElementById('centerPlayBtn');
+    const barPlayBtn = document.getElementById('barPlayBtn');
+    const volBtn = document.getElementById('volBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const speedBtn = document.getElementById('speedBtn');
     const audioSelect = document.getElementById('audioSelect');
     const connDot = document.getElementById('connDot');
     const connText = document.getElementById('connText');
@@ -489,7 +687,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     const joinOverlay = document.getElementById('joinOverlay');
     const nameInput = document.getElementById('nameInput');
     const joinBtn = document.getElementById('joinBtn');
-    const micPulseBtn = document.getElementById('micPulseBtn');
+    const voiceMicBtn = document.getElementById('voiceMicBtn');
 
     const cidKey = 'zubi_cid_' + ROOM_ID;
     let myCid = sessionStorage.getItem(cidKey);
@@ -512,6 +710,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     let lastSeq = -1;
     let lastMsgId = 0;
     let lastReactId = 0;
+    let lastRtcId = 0;
     let lastBuddiesHash = '';
     let roomGone = false;
     let polling = false;
@@ -533,12 +732,34 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     let localScrubbing = false;
     let intendedPlayOnSeek = false;
     let stageToastTimer = null;
+    let hideCtrlTimer = null;
+    let speedIdx = 1;
+    let pseudoFsOn = false;
 
     function showStageToast(text) {
       stageToastEl.textContent = text;
       stageToastEl.classList.add('show');
       clearTimeout(stageToastTimer);
-      stageToastTimer = setTimeout(() => stageToastEl.classList.remove('show'), 2500);
+      stageToastTimer = setTimeout(() => stageToastEl.classList.remove('show'), 2400);
+    }
+
+    function showControls(keepOpen) {
+      videoShell.classList.remove('controls-hidden');
+      clearTimeout(hideCtrlTimer);
+      if (!keepOpen && !video.paused && !localScrubbing) {
+        hideCtrlTimer = setTimeout(() => {
+          if (!video.paused && !localScrubbing) videoShell.classList.add('controls-hidden');
+        }, 3000);
+      }
+    }
+
+    function syncPlayIcons() {
+      const playing = !video.paused;
+      centerPlayBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
+      barPlayBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
+      volBtn.innerHTML = (video.muted || video.volume === 0) ? ICONS.volOff : ICONS.volOn;
+      const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement || pseudoFsOn);
+      fsBtn.innerHTML = inFs ? ICONS.fsExit : ICONS.fs;
     }
 
     function setConn(state, text) {
@@ -546,16 +767,201 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       connText.textContent = text;
     }
 
-    function lockRemote(ms) {
-      remoteLockUntil = Math.max(remoteLockUntil, Date.now() + (ms || 1200));
+    function lockRemote(ms) { remoteLockUntil = Math.max(remoteLockUntil, Date.now() + (ms || 1200)); }
+    function isRemoteLocked() { return audioReloading || remoteSeekActive || Date.now() < remoteLockUntil; }
+    function markLocalAction() { lastLocalActionAt = Date.now(); mismatchTicks = 0; }
+
+    /* ==================== REAL LIVE WEBRTC VOICE MIC ==================== */
+    const RTC_CFG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+    let micStream = null;
+    let micActive = false;
+    let micAudioCtx = null;
+    let micMeterIv = null;
+    const peers = new Map();
+
+    function syncMicBtn() {
+      voiceMicBtn.innerHTML = micActive ? ICONS.micOn : ICONS.micOff;
+      voiceMicBtn.className = 'nb-btn sq ' + (micActive ? 'bg-mint' : 'bg-cream');
+      voiceMicBtn.title = micActive ? 'Mic LIVE (Tap to Mute)' : 'Tap to Turn On Live Voice Mic';
     }
-    function isRemoteLocked() {
-      return audioReloading || remoteSeekActive || Date.now() < remoteLockUntil;
+
+    function sendRtcSignal(to, kind, data) {
+      if (!joined || roomGone) return;
+      fetch('/api/sync/' + encodeURIComponent(ROOM_ID), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cid: myCid, name: myName, avatar: myAvatar,
+          speaking: mySpeaking, mic_on: micActive,
+          action: 'rtc', to: to || '*', kind: kind, data: data || {}
+        })
+      }).catch(() => {});
     }
-    function markLocalAction() {
-      lastLocalActionAt = Date.now();
-      mismatchTicks = 0;
+
+    function closePeer(peerId) {
+      const pc = peers.get(peerId);
+      if (pc) {
+        try { pc.close(); } catch (e) {}
+        peers.delete(peerId);
+      }
+      const el = document.getElementById('raudio-' + peerId);
+      if (el) el.remove();
     }
+
+    function ensurePeer(peerId) {
+      if (peers.has(peerId)) return peers.get(peerId);
+      if (typeof RTCPeerConnection === 'undefined') return null;
+      const pc = new RTCPeerConnection(RTC_CFG);
+      peers.set(peerId, pc);
+
+      if (micStream) {
+        micStream.getTracks().forEach((tr) => pc.addTrack(tr, micStream));
+      } else {
+        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+      }
+
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) sendRtcSignal(peerId, 'ice', ev.candidate);
+      };
+      pc.ontrack = (ev) => {
+        let audio = document.getElementById('raudio-' + peerId);
+        if (!audio) {
+          audio = document.createElement('audio');
+          audio.id = 'raudio-' + peerId;
+          audio.autoplay = true;
+          audio.playsInline = true;
+          document.getElementById('remoteAudioBin').appendChild(audio);
+        }
+        audio.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+        audio.play().catch(() => showStageToast('Tap screen to hear voice'));
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closePeer(peerId);
+      };
+      return pc;
+    }
+
+    async function callPeer(peerId) {
+      const pc = ensurePeer(peerId);
+      if (!pc) return;
+      try {
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
+        await pc.setLocalDescription(offer);
+        sendRtcSignal(peerId, 'offer', pc.localDescription);
+      } catch (e) {}
+    }
+
+    async function handleRtcSignal(sig) {
+      const from = sig.from;
+      if (!from || from === myCid) return;
+      if (sig.kind === 'bye') { closePeer(from); return; }
+      if (sig.kind === 'ready') {
+        if (micActive) await callPeer(from);
+        return;
+      }
+      if (sig.kind === 'offer') {
+        const pc = ensurePeer(from);
+        if (!pc) return;
+        try {
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.data));
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          sendRtcSignal(from, 'answer', pc.localDescription);
+        } catch (e) {}
+        return;
+      }
+      if (sig.kind === 'answer') {
+        const pc = peers.get(from);
+        if (!pc) return;
+        try { await pc.setRemoteDescription(new RTCSessionDescription(sig.data)); } catch (e) {}
+        return;
+      }
+      if (sig.kind === 'ice') {
+        const pc = peers.get(from);
+        if (!pc || !sig.data) return;
+        try { await pc.addIceCandidate(new RTCIceCandidate(sig.data)); } catch (e) {}
+      }
+    }
+
+    function stopVoiceMeter() {
+      clearInterval(micMeterIv);
+      micMeterIv = null;
+      mySpeaking = false;
+      if (micAudioCtx) {
+        try { micAudioCtx.close(); } catch (e) {}
+        micAudioCtx = null;
+      }
+    }
+
+    function startVoiceMeter(stream) {
+      stopVoiceMeter();
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        micAudioCtx = new AC();
+        const src = micAudioCtx.createMediaStreamSource(stream);
+        const an = micAudioCtx.createAnalyser();
+        an.fftSize = 256;
+        src.connect(an);
+        const buf = new Uint8Array(an.frequencyBinCount);
+        micMeterIv = setInterval(() => {
+          if (!micActive) { mySpeaking = false; return; }
+          an.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          mySpeaking = Math.sqrt(sum / buf.length) > 0.035;
+        }, 220);
+      } catch (e) {}
+    }
+
+    async function toggleVoiceMic() {
+      playSfx('pop');
+      if (micActive) {
+        micActive = false;
+        stopVoiceMeter();
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        peers.forEach((_, pid) => closePeer(pid));
+        sendRtcSignal('*', 'bye', {});
+        syncMicBtn();
+        showToast('Mic Muted');
+        if (joined) postAction('vibe');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return zubiAlert('Mic Unavailable', 'Live voice mic requires HTTPS and microphone support in your browser.', { badge: 'MIC' });
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        micActive = true;
+        startVoiceMeter(micStream);
+        syncMicBtn();
+        showToast('Live Voice Mic ON!');
+        peers.forEach((_, pid) => closePeer(pid));
+        sendRtcSignal('*', 'ready', {});
+        const viewers = lastViewersList || [];
+        viewers.forEach((v) => { if (v.cid && v.cid !== myCid) callPeer(v.cid); });
+        if (joined) postAction('vibe');
+      } catch (err) {
+        zubiAlert('Mic Permission Needed', 'Please allow microphone access in browser settings to talk live.', { badge: 'MIC' });
+      }
+    }
+    voiceMicBtn.addEventListener('click', toggleVoiceMic);
+
+    /* ==================== BUDDIES, CHAT & AUDIO TRACKS ==================== */
+    let lastViewersList = [];
 
     function renderJoinPicker() {
       const grid = document.getElementById('buddyPicker');
@@ -600,6 +1006,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     }
 
     function renderBuddies(list) {
+      lastViewersList = list;
       const hash = JSON.stringify(list);
       if (hash === lastBuddiesHash) return;
       lastBuddiesHash = hash;
@@ -607,13 +1014,13 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       buddiesBox.innerHTML = '';
       list.forEach((v) => {
         const card = document.createElement('div');
-        card.className = 'buddy-card' + (v.speaking ? ' speaking' : '');
+        card.className = 'buddy-card' + ((v.speaking || v.mic_on) ? ' speaking' : '');
         const av = document.createElement('div');
         av.className = 'buddy-av';
         av.innerHTML = renderBuddySVG(BUDDY_IDS[v.avatar] ? v.avatar : 'mimi', { size: 34, faceOnly: true });
         const nm = document.createElement('div');
         nm.className = 'buddy-name';
-        nm.textContent = (v.name || 'Bestie') + (v.speaking ? ' *' : '');
+        nm.textContent = (v.name || 'Bestie') + (v.mic_on ? ' 🎙' : '');
         card.append(av, nm);
         buddiesBox.appendChild(card);
       });
@@ -661,22 +1068,15 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
         if (safePos > 0.2) {
           try { video.currentTime = safePos; } catch (e) {}
         }
-        if (shouldPlay) {
-          video.play().catch(() => showStageToast('Tap PLAY to start video'));
-        } else {
-          video.pause();
-        }
-        togglePlayBtn.textContent = shouldPlay ? 'PAUSE' : 'PLAY';
+        if (shouldPlay) video.play().catch(() => showStageToast('Tap Play to start video'));
+        else video.pause();
+        syncPlayIcons();
+        showControls(!shouldPlay);
         if (label) showStageToast(label);
         setTimeout(() => { audioReloading = false; }, 900);
       };
       video.addEventListener('loadedmetadata', finish, { once: true });
-      setTimeout(() => {
-        if (!done) {
-          stageLoading.classList.remove('show');
-          audioReloading = false;
-        }
-      }, 9000);
+      setTimeout(() => { if (!done) { stageLoading.classList.remove('show'); audioReloading = false; } }, 9000);
       video.load();
     }
 
@@ -732,11 +1132,11 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
         setTimeout(() => { remoteSeekActive = false; }, 3500);
       }
       if (st.playing) {
-        if (video.paused) video.play().catch(() => showStageToast('Tap PLAY to resume'));
+        if (video.paused) video.play().catch(() => showStageToast('Tap Play to resume'));
       } else {
         if (!video.paused) video.pause();
       }
-      togglePlayBtn.textContent = st.playing ? 'PAUSE' : 'PLAY';
+      syncPlayIcons();
       if (reasonText) showStageToast(reasonText);
     }
 
@@ -761,6 +1161,18 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
           }
         }
       });
+
+      if (Array.isArray(data.rtc_signals)) {
+        data.rtc_signals.forEach((sig) => {
+          if (sig.id > lastRtcId) {
+            lastRtcId = sig.id;
+            handleRtcSignal(sig);
+          }
+        });
+      }
+      if (forceApply && typeof data.rtc_seq === 'number') {
+        lastRtcId = Math.max(lastRtcId, data.rtc_seq);
+      }
 
       if (data.switching_audio && !remoteSwitchNotified) {
         remoteSwitchNotified = true;
@@ -807,10 +1219,10 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
         lastSeq = data.seq;
         if (data.last_sender !== myCid && data.last_action !== 'audio') {
           let label = '';
-          if (data.last_action === 'play') label = data.last_actor + ' played &bull; ' + fmtTime(data.position);
-          else if (data.last_action === 'pause') label = data.last_actor + ' paused &bull; ' + fmtTime(data.position);
+          if (data.last_action === 'play') label = data.last_actor + ' played • ' + fmtTime(data.position);
+          else if (data.last_action === 'pause') label = data.last_actor + ' paused • ' + fmtTime(data.position);
           else if (data.last_action === 'seek') label = data.last_actor + ' jumped to ' + fmtTime(data.position);
-          applyRemoteState(data, label.replace('&bull;', '•'));
+          applyRemoteState(data, label);
         }
         return;
       }
@@ -837,13 +1249,9 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       if (isPb) { markLocalAction(); pendingPosts += 1; }
       try {
         const body = Object.assign({
-          cid: myCid,
-          name: myName,
-          avatar: myAvatar,
-          speaking: mySpeaking,
-          action: action,
-          since: lastMsgId,
-          since_react: lastReactId
+          cid: myCid, name: myName, avatar: myAvatar,
+          speaking: mySpeaking, mic_on: micActive,
+          action: action, since: lastMsgId, since_react: lastReactId, since_rtc: lastRtcId
         }, extra || {});
         const res = await fetch('/api/sync/' + encodeURIComponent(ROOM_ID), {
           method: 'POST',
@@ -872,16 +1280,15 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       if (!joined || roomGone || polling || pendingPosts > 0) return;
       polling = true;
       const startedAt = Date.now();
+      const sig = ZubiNav.makeSignal();
       try {
         const q = new URLSearchParams({
-          cid: myCid,
-          name: myName,
-          avatar: myAvatar,
+          cid: myCid, name: myName, avatar: myAvatar,
           speaking: mySpeaking ? '1' : '0',
-          since: String(lastMsgId),
-          since_react: String(lastReactId)
+          mic: micActive ? '1' : '0',
+          since: String(lastMsgId), since_react: String(lastReactId), since_rtc: String(lastRtcId)
         });
-        const res = await fetch('/api/sync/' + encodeURIComponent(ROOM_ID) + '?' + q.toString(), { cache: 'no-store' });
+        const res = await fetch('/api/sync/' + encodeURIComponent(ROOM_ID) + '?' + q.toString(), { cache: 'no-store', signal: sig.signal });
         if (res.status === 404) {
           roomGone = true;
           setConn('off', 'Room Ended');
@@ -894,6 +1301,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       } catch (e) {
         setConn('warn', 'Reconnecting');
       } finally {
+        sig.done();
         polling = false;
       }
     }
@@ -902,7 +1310,13 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       const dur = video.duration || 0;
       const cur = video.currentTime || 0;
       if (!localScrubbing && dur > 0) {
-        vidScrub.value = String(Math.round((cur / dur) * 1000));
+        const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
+        vidScrub.value = String(Math.round(pct * 10));
+        ytFill.style.width = pct + '%';
+      }
+      if (dur > 0 && video.buffered && video.buffered.length) {
+        const bufEnd = video.buffered.end(video.buffered.length - 1);
+        ytBuf.style.width = Math.min(100, (bufEnd / dur) * 100) + '%';
       }
       timeBadge.textContent = fmtTime(cur) + ' / ' + fmtTime(dur);
     }
@@ -913,18 +1327,19 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       clearTimeout(pauseTimer);
       pauseTimer = null;
       markLocalAction();
+      showControls(true);
     });
     vidScrub.addEventListener('input', () => {
       const dur = video.duration || 0;
-      if (dur > 0) {
-        const preview = (Number(vidScrub.value) / 1000) * dur;
-        timeBadge.textContent = fmtTime(preview) + ' / ' + fmtTime(dur);
-      }
+      const pct = Number(vidScrub.value) / 10;
+      ytFill.style.width = pct + '%';
+      if (dur > 0) timeBadge.textContent = fmtTime((pct / 100) * dur) + ' / ' + fmtTime(dur);
     });
     vidScrub.addEventListener('change', () => {
       const dur = video.duration || 0;
       const target = dur > 0 ? (Number(vidScrub.value) / 1000) * dur : 0;
       localScrubbing = false;
+      showControls(false);
       if (!mediaAttached || audioReloading) return;
       clearTimeout(pauseTimer); clearTimeout(seekTimer);
       pauseTimer = null; seekTimer = null;
@@ -949,12 +1364,8 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       if (joined && mediaAttached) stageLoading.classList.add('show');
       if (remoteSeekActive || isRemoteLocked()) lockRemote(1500);
     });
-    video.addEventListener('playing', () => {
-      stageLoading.classList.remove('show');
-    });
-    video.addEventListener('canplay', () => {
-      stageLoading.classList.remove('show');
-    });
+    video.addEventListener('playing', () => { stageLoading.classList.remove('show'); syncPlayIcons(); showControls(false); });
+    video.addEventListener('canplay', () => { stageLoading.classList.remove('show'); });
     video.addEventListener('seeked', () => {
       if (remoteSeekActive) { remoteSeekActive = false; lockRemote(800); return; }
       if (!joined || isRemoteLocked()) return;
@@ -969,13 +1380,15 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       }, 240);
     });
     video.addEventListener('play', () => {
-      togglePlayBtn.textContent = 'PAUSE';
+      syncPlayIcons();
+      showControls(false);
       clearTimeout(pauseTimer); pauseTimer = null;
       if (!joined || isRemoteLocked() || localScrubbing || video.seeking) return;
       postAction('play', { position: video.currentTime });
     });
     video.addEventListener('pause', () => {
-      togglePlayBtn.textContent = 'PLAY';
+      syncPlayIcons();
+      showControls(true);
       if (!joined || isRemoteLocked() || localScrubbing || video.seeking) return;
       clearTimeout(pauseTimer);
       pauseTimer = setTimeout(() => {
@@ -985,91 +1398,156 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       }, 280);
     });
     video.addEventListener('ended', () => {
-      togglePlayBtn.textContent = 'PLAY';
+      syncPlayIcons();
+      showControls(true);
       if (joined && !isRemoteLocked()) postAction('pause', { position: video.duration || video.currentTime });
     });
     video.addEventListener('timeupdate', updateTimeUI);
+    video.addEventListener('progress', updateTimeUI);
     video.addEventListener('durationchange', updateTimeUI);
 
     function togglePlayState() {
       playSfx('pop');
       if (!mediaAttached || audioReloading) return;
-      if (video.paused) video.play().catch(() => showStageToast('Tap PLAY to start'));
+      if (video.paused) video.play().catch(() => showStageToast('Tap Play to start'));
       else video.pause();
     }
-    togglePlayBtn.addEventListener('click', togglePlayState);
-    videoStage.addEventListener('click', (e) => {
-      if (e.target === video) togglePlayState();
-    });
 
+    function jumpSeconds(delta, rippleId) {
+      if (!mediaAttached || audioReloading) return;
+      playSfx('pop');
+      const next = Math.max(0, Math.min(video.duration || 1e9, (video.currentTime || 0) + delta));
+      const shouldPlay = !video.paused;
+      clearTimeout(pauseTimer); clearTimeout(seekTimer);
+      pauseTimer = null; seekTimer = null; localScrubbing = false;
+      lockRemote(900);
+      try { video.currentTime = next; } catch (e) {}
+      postAction('seek', { position: next, playing: shouldPlay });
+      if (rippleId) {
+        const rip = document.getElementById(rippleId);
+        if (rip) {
+          rip.classList.add('show');
+          setTimeout(() => rip.classList.remove('show'), 480);
+        }
+      }
+      showStageToast((delta > 0 ? '+' : '') + delta + 's • ' + fmtTime(next));
+    }
+
+    centerPlayBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlayState(); });
+    barPlayBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlayState(); });
+    volBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      video.muted = !video.muted;
+      syncPlayIcons();
+      showStageToast(video.muted ? 'Video Muted' : 'Video Sound On');
+    });
+    speedBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      video.playbackRate = SPEEDS[speedIdx];
+      speedBtn.textContent = SPEEDS[speedIdx] + 'x';
+      showStageToast('Speed: ' + SPEEDS[speedIdx] + 'x');
+    });
     document.querySelectorAll('[data-jump]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (!mediaAttached || audioReloading) return;
-        playSfx('pop');
-        const delta = Number(btn.getAttribute('data-jump'));
-        const next = Math.max(0, Math.min(video.duration || 1e9, (video.currentTime || 0) + delta));
-        const shouldPlay = !video.paused;
-        clearTimeout(pauseTimer); clearTimeout(seekTimer);
-        pauseTimer = null; seekTimer = null; localScrubbing = false;
-        lockRemote(900);
-        try { video.currentTime = next; } catch (e) {}
-        postAction('seek', { position: next, playing: shouldPlay });
-        showStageToast('Jumped to ' + fmtTime(next));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        jumpSeconds(Number(btn.getAttribute('data-jump')));
       });
     });
 
-    function toggleFullscreen() {
+    /* YouTube Double-Tap Left / Right + Single-Tap Controls Toggle */
+    let lastTapL = 0, lastTapR = 0, singleTapTimer = null;
+    function toggleControlsTap() {
+      if (videoShell.classList.contains('controls-hidden')) showControls(false);
+      else if (!video.paused) videoShell.classList.add('controls-hidden');
+    }
+    document.getElementById('zoneLeft').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastTapL < 320) {
+        clearTimeout(singleTapTimer);
+        lastTapL = 0;
+        jumpSeconds(-10, 'ripLeft');
+      } else {
+        lastTapL = now;
+        singleTapTimer = setTimeout(toggleControlsTap, 260);
+      }
+    });
+    document.getElementById('zoneRight').addEventListener('click', () => {
+      const now = Date.now();
+      if (now - lastTapR < 320) {
+        clearTimeout(singleTapTimer);
+        lastTapR = 0;
+        jumpSeconds(10, 'ripRight');
+      } else {
+        lastTapR = now;
+        singleTapTimer = setTimeout(toggleControlsTap, 260);
+      }
+    });
+    document.getElementById('zoneMid').addEventListener('click', toggleControlsTap);
+
+    /* PAKKA FULLSCREEN (Native + iOS + CSS Pseudo-Fullscreen fallback for Telegram/WebView) */
+    function exitPseudoFs() {
+      pseudoFsOn = false;
+      videoShell.classList.remove('pseudo-fs');
+      document.body.classList.remove('pseudo-fs');
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+      syncPlayIcons();
+    }
+    function enterPseudoFs() {
+      pseudoFsOn = true;
+      videoShell.classList.add('pseudo-fs');
+      document.body.classList.add('pseudo-fs');
+      syncPlayIcons();
+      showStageToast('Fullscreen ON');
+    }
+    async function toggleFullscreen() {
       playSfx('pop');
+      if (pseudoFsOn) { exitPseudoFs(); return; }
       if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (e) {}
+        if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch (e) {} }
+        syncPlayIcons();
         return;
       }
-      if (videoShell.requestFullscreen) {
-        videoShell.requestFullscreen().catch(() => {
-          if (video.webkitEnterFullscreen) try { video.webkitEnterFullscreen(); } catch (e) {}
-        });
-      } else if (videoShell.webkitRequestFullscreen) {
-        videoShell.webkitRequestFullscreen();
-      } else if (video.webkitEnterFullscreen) {
-        video.webkitEnterFullscreen();
+      try {
+        if (videoShell.requestFullscreen) {
+          await videoShell.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) { try { await screen.orientation.lock('landscape'); } catch (e) {} }
+          syncPlayIcons();
+          return;
+        }
+        if (videoShell.webkitRequestFullscreen) {
+          videoShell.webkitRequestFullscreen();
+          syncPlayIcons();
+          return;
+        }
+      } catch (e) {}
+      if (typeof video.webkitEnterFullscreen === 'function') {
+        try { video.webkitEnterFullscreen(); return; } catch (e) {}
       }
+      enterPseudoFs();
     }
-    document.getElementById('fsBtn').addEventListener('click', toggleFullscreen);
+    fsBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFullscreen(); });
+    document.addEventListener('fullscreenchange', syncPlayIcons);
+    document.addEventListener('webkitfullscreenchange', syncPlayIcons);
 
     document.addEventListener('keydown', (e) => {
       if (!joined) return;
+      if (e.key === 'Escape' && pseudoFsOn) { exitPseudoFs(); return; }
       const tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.code === 'Space') { e.preventDefault(); togglePlayState(); }
-      else if (e.code === 'ArrowRight') { e.preventDefault(); document.querySelector('[data-jump="10"]').click(); }
-      else if (e.code === 'ArrowLeft') { e.preventDefault(); document.querySelector('[data-jump="-10"]').click(); }
+      if (e.code === 'Space' || e.key === 'k' || e.key === 'K') { e.preventDefault(); togglePlayState(); }
+      else if (e.code === 'ArrowRight' || e.key === 'l' || e.key === 'L') { e.preventDefault(); jumpSeconds(10, 'ripRight'); }
+      else if (e.code === 'ArrowLeft' || e.key === 'j' || e.key === 'J') { e.preventDefault(); jumpSeconds(-10, 'ripLeft'); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); volBtn.click(); }
     });
 
-    function syncMicBtn() {
-      micPulseBtn.innerHTML = mySpeaking ? ICONS.micOn : ICONS.micOff;
-      micPulseBtn.className = 'nb-btn sq ' + (mySpeaking ? 'bg-mint' : 'bg-cream');
-    }
-
-    micPulseBtn.addEventListener('click', async () => {
-      playSfx('pop');
-      mySpeaking = !mySpeaking;
-      syncMicBtn();
-      showToast(mySpeaking ? 'Mic Vibe glow ON' : 'Mic Vibe glow OFF');
-      if (joined) {
-        const d = await postAction('vibe');
-        if (d) handleSyncData(d, false);
-      }
-    });
-
-    document.getElementById('resyncBtn').addEventListener('click', () => {
-      playSfx('pop');
-      pollLoop(true);
-    });
-    document.getElementById('copyBtn').addEventListener('click', () => {
-      copyText(location.href, 'Room invite copied!');
-    });
+    document.getElementById('resyncBtn').addEventListener('click', () => { playSfx('pop'); pollLoop(true); });
+    document.getElementById('copyBtn').addEventListener('click', () => copyText(location.href, 'Room invite copied!'));
 
     chatForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1093,6 +1571,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       const initData = await postAction('join');
       if (initData) handleSyncData(initData, true);
       else showStageToast('Could not connect to room');
+      sendRtcSignal('*', 'ready', {});
 
       setInterval(() => pollLoop(false), 1000);
 
@@ -1127,6 +1606,7 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
     });
     const sendLeave = () => {
       if (!joined) return;
+      if (micStream) { micStream.getTracks().forEach((t) => t.stop()); }
       const body = JSON.stringify({ cid: myCid, name: myName, action: 'leave' });
       navigator.sendBeacon('/api/sync/' + encodeURIComponent(ROOM_ID), new Blob([body], { type: 'application/json' }));
     };
@@ -1137,12 +1617,11 @@ _PLAYER_TEMPLATE = r"""<!DOCTYPE html>
       document.getElementById('backBtn').innerHTML = ICONS.back;
       document.getElementById('copyBtn').innerHTML = ICONS.invite;
       document.getElementById('resyncBtn').innerHTML = ICONS.sync;
-      document.getElementById('fsBtn').innerHTML = ICONS.fs;
       document.getElementById('chatStkBtn').innerHTML = STICKERS.star(19);
       document.getElementById('chatSendBtn').innerHTML = ICONS.send;
       document.getElementById('couchMiniArt').innerHTML = COUCH_MINI_SVG;
       syncMicBtn();
-      syncMuteBtns();
+      syncPlayIcons();
       renderJoinPicker();
       buildStickerDock('watchDockWrap', 'watchStickersLayer', (key) => {
         if (joined) postAction('react', { sticker: key });
