@@ -48,6 +48,10 @@ BASE_CSS = r"""
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -69,6 +73,23 @@ h1, h2, h3, h4, .font-display {
   margin: 0;
 }
 
+.z-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3.5px;
+  width: 0%;
+  background: linear-gradient(90deg, #FF85B3, #FFE169, #8CE99A);
+  z-index: 9999;
+  opacity: 0;
+  pointer-events: none;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+}
+.z-nav-progress.show {
+  opacity: 1;
+  width: 78%;
+}
+
 .app-shell {
   width: 100%;
   max-width: 440px;
@@ -81,8 +102,14 @@ h1, h2, h3, h4, .font-display {
   background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
   background-size: 18px 18px;
   padding-bottom: 84px;
+  animation: pageIn 0.18s ease-out;
 }
 .app-shell.wide { max-width: 1180px; }
+
+@keyframes pageIn {
+  from { opacity: 0.72; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 @media (min-width: 460px) {
   .app-shell:not(.wide) {
@@ -346,6 +373,7 @@ h1, h2, h3, h4, .font-display {
   grid-template-columns: repeat(3, 1fr);
   background: var(--surface);
   border-top: var(--bw) solid #141414;
+  will-change: transform;
 }
 @media (min-width: 460px) {
   .bottom-nav {
@@ -371,7 +399,9 @@ h1, h2, h3, h4, .font-display {
   font-family: 'Fredoka', sans-serif;
   font-weight: 700;
   font-size: 11.5px;
+  transition: background-color 0.12s ease, transform 0.08s ease;
 }
+.nav-btn:active { transform: scale(0.96); }
 .nav-btn:last-child { border-right: none; }
 .nav-btn.active { background: var(--pink); color: #141414; }
 
@@ -618,6 +648,8 @@ h1, h2, h3, h4, .font-display {
 """
 
 THEME_MODALS_HTML = r"""
+<div id="zNavBar" class="z-nav-progress"></div>
+
 <div class="modal-bg" id="zubiConfirmModal" onclick="if(event.target===this) _resolveConfirm(false)">
   <div class="modal-box" style="text-align:center;">
     <span class="nb-pill bg-yellow" id="zConfBadge">CONFIRM</span>
@@ -644,6 +676,72 @@ THEME_MODALS_HTML = r"""
 """
 
 THEME_JS = r"""
+const ZubiNav = (() => {
+  const controllers = new Set();
+  const prefetched = new Set();
+  let navigating = false;
+
+  function makeSignal() {
+    if (typeof AbortController === 'undefined') return { signal: undefined, done: () => {} };
+    const ac = new AbortController();
+    controllers.add(ac);
+    return { signal: ac.signal, done: () => controllers.delete(ac) };
+  }
+
+  function abortAll() {
+    controllers.forEach((ac) => { try { ac.abort(); } catch (e) {} });
+    controllers.clear();
+  }
+
+  function prefetch(url) {
+    if (!url || prefetched.has(url)) return;
+    prefetched.add(url);
+    try {
+      const l = document.createElement('link');
+      l.rel = 'prefetch';
+      l.href = url;
+      document.head.appendChild(l);
+    } catch (e) {}
+  }
+
+  function startBar() {
+    const bar = document.getElementById('zNavBar');
+    if (bar) bar.classList.add('show');
+  }
+
+  function go(url) {
+    if (!url || navigating) return;
+    navigating = true;
+    startBar();
+    abortAll();
+    document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch (e) {} });
+    location.href = url;
+  }
+
+  function bindSmoothLinks() {
+    document.addEventListener('click', (e) => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+      const href = a.getAttribute('href') || '';
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+      if (href.startsWith('/') && !href.startsWith('//')) {
+        const curFull = location.pathname + location.hash;
+        if (href === curFull) return;
+        e.preventDefault();
+        go(href);
+      }
+    });
+    window.addEventListener('pageshow', () => {
+      navigating = false;
+      const bar = document.getElementById('zNavBar');
+      if (bar) bar.classList.remove('show');
+    });
+  }
+
+  return { makeSignal, abortAll, prefetch, go, startBar, bindSmoothLinks };
+})();
+
 const ZubiSFX = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
@@ -766,7 +864,12 @@ const ICONS = {
   ticket: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M3 7H21V10.5A1.5 1.5 0 0 0 21 13.5V17H3V13.5A1.5 1.5 0 0 0 3 10.5V7Z" fill="#FFE169" stroke="#141414" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 7V17" stroke="#141414" stroke-width="2" stroke-dasharray="2 2"/></svg>',
   trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 7H20M9 7V4H15V7M6.5 7L7.5 20H16.5L17.5 7" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   upload: '<svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M21 15V19A2 2 0 0 1 19 21H5A2 2 0 0 1 3 19V15" stroke="#141414" stroke-width="2.4" stroke-linecap="round"/><path d="M17 8L12 3L7 8M12 3V15" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  fs: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15" stroke="#141414" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fs: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9V4H9M20 9V4H15M4 15V20H9M20 15V20H15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fsExit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M9 4V9H4M15 4V9H20M9 20V15H4M15 20V15H20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  play: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>',
+  pause: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>',
+  volOn: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9H8L13 5V19L8 15H4V9Z" fill="currentColor"/><path d="M16.5 9.2C18 10.8 18 13.2 16.5 14.8M19.2 6.8C22 9.8 22 14.2 19.2 17.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  volOff: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 9H8L13 5V19L8 15H4V9Z" fill="currentColor"/><path d="M16.5 9.5L21 14.5M21 9.5L16.5 14.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
   close: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6L18 18M18 6L6 18" stroke="#141414" stroke-width="2.6" stroke-linecap="round"/></svg>'
 };
 
@@ -1119,4 +1222,8 @@ function launchConfetti(count) {
     setTimeout(() => c.remove(), 2250);
   }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  ZubiNav.bindSmoothLinks();
+});
 """
