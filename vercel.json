@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "https://strange-surveys-helmet-economic.trycloudflare.com/$1"
+    }
+  ]
+}
