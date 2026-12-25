@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://alberta-mileage-interface-stood.trycloudflare.com/$1"
+      "destination": "https://brick-harold-benjamin-procurement.trycloudflare.com/$1"
     }
   ]
 }
