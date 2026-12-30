@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://brick-harold-benjamin-procurement.trycloudflare.com/$1"
+      "destination": "https://thinking-addressing-witness-closer.trycloudflare.com/$1"
     }
   ]
 }
