@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "https://thinking-addressing-witness-closer.trycloudflare.com/$1"
+      "destination": "https://constitute-kerry-shakespeare-realm.trycloudflare.com/$1"
     }
   ]
 }
