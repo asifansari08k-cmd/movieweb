@@ -1,0 +1,7 @@
+*.py
+*.mp4
+requirements.txt
+README.md
+zubi/
+web/
+.github/
